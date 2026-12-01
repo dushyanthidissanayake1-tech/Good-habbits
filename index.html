@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6750a4">
+<title>Good Habits Tracker</title>
+<style>
+:root{--ink:#29243b;--muted:#716b80;--purple:#6750a4;--lav:#eee9ff;--paper:#fff;--bg:#f7f5fc;--line:#e8e3f0;--green:#21865b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#6750a4,#9675d5);color:white;padding:28px 18px 34px;text-align:center}
+header .emoji{font-size:38px}h1{font-size:27px;margin:5px 0}header p{margin:5px 0 0;opacity:.92}
+main{max-width:760px;margin:-16px auto 40px;padding:0 14px}
+.panel,.habit,.monthly{background:var(--paper);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 5px 18px #33205c0c}
+.monthrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.monthrow label{font-weight:700}
+select{font:inherit;border:1px solid var(--line);border-radius:11px;padding:10px;background:white;color:var(--ink);flex:1;min-width:155px}
+.progressline{height:11px;background:#eeeaf4;border-radius:20px;overflow:hidden;margin:12px 0 7px}.bar{height:100%;width:0;background:linear-gradient(90deg,#7a5bc0,#35a779);transition:width .2s}
+.small{font-size:13px;color:var(--muted)}.habithead{display:flex;align-items:center;gap:10px;margin-bottom:12px}.habiticon{font-size:25px}.habitname{font-weight:700;flex:1}.count{font-size:12px;color:var(--muted);white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.day{border:1px solid var(--line);border-radius:10px;min-height:43px;background:#fff;color:var(--ink);font:600 13px inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.day.done{background:var(--lav);border-color:#b9a8e9;color:#51378f}.day.done:after{content:"✓";font-size:10px;position:absolute;right:4px;top:1px}
+.day:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #b9a8e9;outline-offset:2px}
+.monthly h2,.sectiontitle{font-size:18px;margin:0 0 8px}.goalrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.goalrow input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}.goalcheck{width:24px;height:24px;accent-color:var(--green)}
+button.reset{border:0;background:#f0edf6;color:#51456b;border-radius:10px;padding:10px 13px;font:inherit;cursor:pointer}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 28px}
+@media(min-width:600px){main{padding:0 20px}.panel,.habit,.monthly{padding:20px}.day{min-height:46px}}
+</style>
+</head>
+<body>
+<header><div class="emoji">🌱✨</div><h1>My Good Habits Tracker</h1><p>Little steps every day make a big difference!</p></header>
+<main>
+<section class="panel">
+ <div class="monthrow"><label for="month">Choose a month</label><select id="month" aria-label="Choose month"></select></div>
+ <div class="progressline"><div class="bar" id="bar"></div></div>
+ <div class="small" id="summary" aria-live="polite">0 habits completed</div>
+</section>
+<h2 class="sectiontitle">⭐ My daily habits</h2>
+<div id="habits"></div>
+<section class="monthly">
+ <h2>🎨 Monthly challenge</h2>
+ <p class="small">Create a colorful Pongal Kolam.</p>
+ <div class="goalrow"><label for="goal">My monthly goal:</label><input id="goal" type="text" value="Create a colorful Pongal Kolam" maxlength="100"><input class="goalcheck" id="goalDone" type="checkbox" aria-label="Monthly challenge completed"></div>
+ <p class="small" id="goalStatus">Not completed yet</p>
+</section>
+<section class="panel"><button class="reset" id="reset">Clear this month's ticks</button><p class="small">Your ticks are saved on this phone in this browser.</p></section>
+</main>
+<footer>Keep trying — every good habit counts! 💜</footer>
+<script>
+const habits=[
+ ["🪥","Brush your teeth twice a day"],
+ ["🧼","Wash your hands properly"],
+ ["🍎","Eat fruits and vegetables"],
+ ["📚","Complete your homework"],
+ ["❤️","Help your family"],
+ ["⚽","Play outside or exercise"],
+ ["📖","Read a book for 30 minutes"]
+];
+const monthSelect=document.getElementById('month'), habitsEl=document.getElementById('habits');
+const key=(m)=>'goodHabitsTracker:'+m;
+const months=[];for(let y=2026;y<=2027;y++)for(let mo=0;mo<12;mo++){if(y===2026&&mo<11)continue;if(y===2027&&mo>11)continue;months.push(y+'-'+String(mo+1).padStart(2,'0'))}
+months.forEach(m=>{const [y,mo]=m.split('-');const o=document.createElement('option');o.value=m;o.textContent=new Date(+y,+mo-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});monthSelect.append(o)});
+function load(){try{return JSON.parse(localStorage.getItem(key(monthSelect.value)))||{ticks:{},goal:'Create a colorful Pongal Kolam',goalDone:false}}catch(e){return {ticks:{},goal:'Create a colorful Pongal Kolam',goalDone:false}}}
+function save(d){localStorage.setItem(key(monthSelect.value),JSON.stringify(d))}
+function render(){
+ const m=monthSelect.value,d=load(),[y,mo]=m.split('-').map(Number),n=new Date(y,mo,0).getDate();
+ habitsEl.innerHTML='';
+ habits.forEach((h,i)=>{
+  const card=document.createElement('section');card.className='habit';
+  const head=document.createElement('div');head.className='habithead';
+  const icon=document.createElement('span');icon.className='habiticon';icon.textContent=h[0];
+  const name=document.createElement('span');name.className='habitname';name.textContent=h[1];
+  const count=document.createElement('span');count.className='count';count.id='count'+i;
+  head.append(icon,name,count);card.append(head);
+  const grid=document.createElement('div');grid.className='days';
+  for(let day=1;day<=n;day++){
+   const b=document.createElement('button');b.type='button';b.className='day';b.textContent=day;b.setAttribute('aria-label','Day '+day+', '+h[1]);b.setAttribute('aria-pressed',!!(d.ticks[i]&&d.ticks[i][day]));
+   if(d.ticks[i]&&d.ticks[i][day])b.classList.add('done');
+   b.addEventListener('click',()=>{const fresh=load();fresh.ticks[i]=fresh.ticks[i]||{};fresh.ticks[i][day]=!fresh.ticks[i][day];if(!fresh.ticks[i][day])delete fresh.ticks[i][day];save(fresh);render()});
+   grid.append(b);
+  }
+  card.append(grid);habitsEl.append(card);
+ });
+ document.getElementById('goal').value=d.goal||'';
+ document.getElementById('goalDone').checked=!!d.goalDone;
+ document.getElementById('goalStatus').textContent=d.goalDone?'🎉 Monthly challenge completed!':'Not completed yet';
+ updateProgress(d,n);
+}
+function updateProgress(d,n){
+ let done=0,total=habits.length*n;
+ habits.forEach((h,i)=>{const c=Object.values(d.ticks[i]||{}).filter(Boolean).length;done+=c;const el=document.getElementById('count'+i);if(el)el.textContent=c+'/'+n+' days'});
+ const pct=total?Math.round(done/total*100):0;document.getElementById('bar').style.width=pct+'%';document.getElementById('summary').textContent=done+' of '+total+' daily ticks completed ('+pct+'%)';
+}
+monthSelect.addEventListener('change',render);
+document.getElementById('goal').addEventListener('input',e=>{const d=load();d.goal=e.target.value;save(d)});
+document.getElementById('goalDone').addEventListener('change',e=>{const d=load();d.goalDone=e.target.checked;save(d);document.getElementById('goalStatus').textContent=d.goalDone?'🎉 Monthly challenge completed!':'Not completed yet'});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Clear all daily ticks and monthly challenge for this month?')){localStorage.removeItem(key(monthSelect.value));render()}});
+monthSelect.value='2026-12';render();
+</script>
+</body></html>
